@@ -1,88 +1,98 @@
 #include <bits/stdc++.h>
-#include <cassert>
-
-#define int long long
-#define pi pair<int, int>
-#define fi first
-#define se second
 
 using namespace std;
 
-const int N = 1e6 + 5;
+#define int long long
+#define ii pair<int, int>
+#define fi first
+#define se second
+
+const int N = 1e6 + 7;
+const int M = 20;
 
 int lp[N];
+
 void build()
 {
 	vector<int> pr;
 	for (int i = 2; i < N; i++) {
 		if (lp[i] == 0) {
-			pr.push_back(i);
 			lp[i] = i;
+			pr.push_back(i);
 		}
 		for (int j = 0; i * pr[j] < N; j++) {
 			lp[i * pr[j]] = pr[j];
-			if (lp[i] == pr[j])
+			if (pr[j] == lp[i])
 				break;
 		}
 	}
 }
 
-vector<pi> factorize(int n)
+int binpow(int x, int e)
 {
-	vector<pi> res;
-	while (n > 1) {
-		int cur = lp[n];
-		int cnt = 0;
-		while (n % cur == 0) {
-			n /= cur;
-			cnt++;
-		}
-		res.push_back({ cur, cnt });
+	int r = 1;
+	while (e) {
+		if (e & 1)
+			r = r * x;
+		x = x * x;
+		e >>= 1;
 	}
-	return res;
+	return r;
+}
+ii factorize(int x)
+{
+	vector<ii> f;
+	while (x > 1) {
+		int p = lp[x];
+		int e = 0;
+		while (x % p == 0) {
+			x /= p;
+			e++;
+		}
+		f.push_back({ p, e });
+	}
+
+	int g = 0;
+	for (auto [_, e] : f)
+		g = gcd(g, e);
+
+	x = 1;
+	for (auto [p, e] : f)
+		x *= binpow(p, e / g);
+
+	return { x, g };
 }
 
 void solve()
 {
 	int n, m;
 	cin >> n >> m;
-	int res = 1;
-	vector<int> multiple(n + 1, -1);
-	vector<int> should_check(n + 1, true);
-	for (int i = 2; i <= n; i++) {
-		if (!should_check[i])
-			continue;
-		int cnt = 1;
-		int cur = i;
-		while (cur <= n) {
-			should_check[cur] = false;
-			cur *= i;
-			cnt++;
-		}
-		multiple[i] = cnt - 1;
+
+	vector<int> max_e(n + 1, 0);
+	for (int i = 1; i <= n; i++) {
+		auto [x, e] = factorize(i);
+		max_e[x] = max(max_e[x], e);
 	}
 
-	int max_k = __lg(n);
-	int cnt = 0;
-	vector<int> visited(max_k * m + 1, false);
-	vector<int> dp(max_k + 1);
-	for (int j = 1; j <= max_k; j++) {
-		for (int k = 1; k <= m; k++) {
-			int cur = j * k;
-			if (visited[cur])
+	vector<int> cnt(M, 0);
+	vector<bool> used(M * m, false);
+	for (int e = 1; e < M; e++) {
+		for (int j = 1; j <= m; j++) {
+			if (used[e * j])
 				continue;
-			visited[cur] = true;
-			cnt++;
+			used[e * j] = true;
+			cnt[e]++;
 		}
-		dp[j] = cnt;
 	}
-	for (int i = 2; i <= n; i++) {
-		if (multiple[i] == -1)
+
+	int res = 1;
+	for (int x = 2; x <= n; x++) {
+		if (max_e[x] == 0)
 			continue;
-		int x = multiple[i];
-		res += dp[x];
+		for (int e = 1; e <= max_e[x]; e++)
+			res += cnt[e];
 	}
-	cout << res << "\n";
+	cout << res << '\n';
 }
 
 signed main()

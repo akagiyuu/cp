@@ -46,18 +46,25 @@ void solve()
 	vector<int> a(n + 1);
 	for (int i = 1; i <= n; i++)
 		cin >> a[i];
-	unordered_map<int, int> cnt;
 	int res = 0;
+	vector<int> cnt(N, 0);
+	vector<int> ks;
 	for (int d = 1; d <= n; d++) {
-		cnt.clear();
-		for (int i = 1; i <= n / d; i++)
-			for (auto d : divisors[a[i * d]])
-				cnt[d]++;
-		for (auto [k, c] : cnt) {
-			int cur = c * c % MOD;
+		ks.clear();
+		for (int i = d; i <= n; i += d) {
+			for (auto k : divisors[a[i]]) {
+				if (cnt[k] == 0)
+					ks.push_back(k);
+				cnt[k]++;
+			}
+		}
+
+		for (auto k : ks) {
+			int cur = cnt[k] * cnt[k] % MOD;
 			cur = cur * phi[d] % MOD;
 			cur = cur * phi[k] % MOD;
 			res = add(res, cur);
+			cnt[k] = 0;
 		}
 	}
 	cout << res << '\n';

@@ -1,5 +1,4 @@
 #include <bits/stdc++.h>
-#include <cpp-dump.hpp>
 
 using namespace std;
 
@@ -13,7 +12,6 @@ void solve()
 
 signed main()
 {
-	CPP_DUMP_SET_OPTION(es_style, cpp_dump::types::es_style_t::no_es);
 	ios_base::sync_with_stdio(false);
 	cin.tie(NULL);
 	cout.tie(NULL);

@@ -2,134 +2,156 @@
 
 using namespace std;
 
-typedef long long ll;
+#define int long long
+#define Matrix vector<vector<int> >
 
-typedef vector<vector<ll> > Matrix;
+const int MOD = 998244353;
+const int MOD_EXP = MOD - 1;
 
-const ll p = 998244353;
-const ll phi_p = p - 1;
-const ll primitive_root_p = 3;
-
-Matrix init_mat(ll n)
+int add(int x, int y, int m)
 {
-	Matrix res(n, vector<ll>(n, 0));
-	for (ll i = 0; i < n; i++) {
-		res[i][i] = 1;
+	x += y;
+	if (x >= m)
+		x -= m;
+	return x;
+}
+int sub(int x, int y, int m)
+{
+	x -= y;
+	if (x < 0)
+		x += m;
+	return x;
+}
+int powmod(int x, int e, int m)
+{
+	int r = 1;
+	while (e) {
+		if (e & 1)
+			r = r * x % m;
+		x = x * x % m;
+		e >>= 1;
 	}
-	return res;
+	return r;
 }
 
 Matrix multiply(const Matrix &a, const Matrix &b)
 {
-	ll n = a.size();
-	Matrix res(n, vector<ll>(n, 0));
-	for (ll i = 0; i < n; i++) {
-		for (ll j = 0; j < n; j++) {
-			for (ll k = 0; k < n; k++) {
-				res[i][j] = (res[i][j] + a[i][k] * b[k][j] % phi_p) % phi_p;
+	int n = a.size();
+	Matrix res(n, vector<int>(n, 0));
+	for (int i = 0; i < n; i++) {
+		for (int j = 0; j < n; j++) {
+			for (int k = 0; k < n; k++) {
+				res[i][j] = add(res[i][j], a[i][k] * b[k][j] % MOD_EXP, MOD_EXP);
 			}
 		}
 	}
 	return res;
 }
-
-Matrix powmod(Matrix &a, ll exp)
+Matrix pow(Matrix a, int e)
 {
-	ll n = a.size();
-	Matrix res = init_mat(n);
-	while (exp) {
-		if (exp & 1)
+	int n = a.size();
+	Matrix res(n, vector<int>(n, 0));
+	for (int i = 0; i < n; i++)
+		res[i][i] = 1;
+
+	while (e) {
+		if (e & 1)
 			res = multiply(res, a);
 		a = multiply(a, a);
-		exp >>= 1;
+		e >>= 1;
 	}
 	return res;
 }
-
-ll powmod(ll a, ll b)
+int find_generator(int p)
 {
-	ll res = 1;
-	while (b) {
-		if (b & 1)
-			res = res * a % p;
-		a = a * a % p;
-		b >>= 1;
+	if (p == 2)
+		return 1;
+	vector<int> fact;
+	int phi = p - 1;
+	int tmp = phi;
+	for (int i = 2; i * i <= tmp; i++) {
+		if (tmp % i != 0)
+			continue;
+		while (tmp * i == 0)
+			tmp /= i;
+		fact.push_back(i);
 	}
-	return res;
-}
-
-// ll cal_primitive_root()
-// {
-// 	ll phi = phi_p;
-// 	for (ll g = 2; g < p; g++) {
-// 		bool is_primitive = true;
-// 		for (ll i = 2; i * i <= phi; i++) {
-// 			if (phi % i != 0)
-// 				continue;
-// 			while (phi % i == 0)
-// 				phi /= i;
-// 			if (pow(g, phi_p / i) == 1) {
-// 				is_primitive = false;
-// 				break;
-// 			}
-// 		}
-// 		if (is_primitive)
-// 			return g;
-// 	}
-// 	return -1;
-// }
-
-ll discrete_log(ll a, ll b, ll m)
-{
-	ll n = sqrt(m) + 1;
-	unordered_map<ll, ll> rhs;
-	ll cur = b;
-	for (ll q = 0; q <= n; q++) {
-		rhs[cur] = q;
-		cur = cur * a % m;
-	}
-
-	ll an = powmod(a, n);
-	cur = 1;
-	for (ll p = 1; p <= n; p++) {
-		cur = cur * an % m;
-		if (rhs.find(cur) != rhs.end()) {
-			return n * p - rhs[cur];
-		}
+	for (int res = 2; res <= p; ++res) {
+		bool ok = true;
+		for (int factor : fact)
+			if (powmod(res, phi / factor, p) == 1) {
+				ok = false;
+				break;
+			}
+		if (ok)
+			return res;
 	}
 	return -1;
 }
-
-ll solve()
+int discrete_log(int a, int b, int m)
 {
-	ll k;
-	cin >> k;
-	Matrix mat(k, vector<ll>(k, 0));
-	for (ll i = 0; i < k - 1; i++) {
-		mat[i][i + 1] = 1;
+	a = (a % m + m) % m;
+	b = (b % m + m) % m;
+	int n = sqrt(m) + 1, an = 1;
+	for (int i = 0; i < n; ++i)
+		an = an * a % m;
+	unordered_map<int, int> vals;
+	vals.reserve(n + 1);
+	for (int q = 0, cur = b; q <= n; ++q, cur = cur * a % m)
+		vals[cur] = q;
+	for (int p = 1, cur = 1; p <= n; ++p) {
+		cur = cur * an % m;
+		if (auto it = vals.find(cur); it != vals.end())
+			return n * p - it->second;
 	}
-	for (ll i = k - 1; i >= 0; i--) {
-		cin >> mat[k - 1][i];
-	}
-
-	ll n, b;
-	cin >> n >> b;
-	if (b == 0)
-		return 0;
-
-	auto tmp = powmod(mat, n - k);
-	ll a = tmp[k - 1][k - 1];
-	ll y = discrete_log(powmod(primitive_root_p, a), b, p);
-	if (y == -1)
+	return -1;
+}
+int discrete_root(int n, int k, int a)
+{
+	a = (a % n + n) % n;
+	if (a == 0)
+		return k ? 0 : -1;
+	int g = find_generator(n);
+	if (g == -1)
 		return -1;
-	return powmod(primitive_root_p, y);
+	int base = powmod(g, k, n);
+	int log = discrete_log(base, a, n);
+	if (log == -1)
+		return -1;
+	int phi = n - 1;
+	int delta = phi / __gcd(k, phi);
+
+	int cur_y = log % delta;
+	if (cur_y >= phi)
+		return -1;
+	return powmod(g, cur_y, n);
 }
 
-int main()
+void solve()
+{
+	int k;
+	cin >> k;
+	vector<int> b(k);
+	for (int i = 0; i < k; i++)
+		cin >> b[i];
+	int n, fn;
+	cin >> n >> fn;
+
+	Matrix a(k, vector<int>(k, 0));
+	for (int j = 0; j < k; j++)
+		a[0][j] = b[j] % MOD_EXP;
+	for (int i = 1; i < k; i++)
+		a[i][i - 1] = 1;
+	a = pow(a, n - k);
+	auto res = discrete_root(MOD, a[0][0], fn);
+	cout << res << '\n';
+}
+
+signed main()
 {
 	ios_base::sync_with_stdio(false);
 	cin.tie(NULL);
 	cout.tie(NULL);
 
-	cout << solve();
+	solve();
 }
